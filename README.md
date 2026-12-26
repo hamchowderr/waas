@@ -8,7 +8,9 @@ In WordPress as a Service (WaaS), one operator picks the plugins for each kind o
 - **One stack file.** `stack.json` lists the theme, the plugins every site gets, and each kind of site (website, store, events, anything you sell) with its own plugins, each pinned to a version. Use any plugins you like, from wordpress.org or a zip URL.
 - **One Blueprint per site type**, made from that file, to open any kind of site on WordPress Playground in seconds.
 - **A check before every update.** Each site type boots on Playground with only its own plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. A fatal error on any screen fails that site type.
-- **Pins kept current.** One command lists every plugin, theme and WordPress version behind its newest release, and moves them when you're ready, so you run the check before anything reaches a site.
+- **Nags counted.** A real browser opens every wp-admin screen and lists each notice, pop-up, upgrade button and review ask, with the plugin that shows it. Pick the plugin that nags least, then switch off the rest once for every site.
+- **Speed measured.** Lighthouse scores each site type's home page, so you can see what a plugin costs before it reaches a site.
+- **Pins kept current.** One command lists every plugin, theme and WordPress version behind its newest release, and moves them when you're ready, so you run the check before anything reaches a site. With a Wordfence Intelligence API key it also lists the known security holes in every pinned version.
 
 Everything runs on WordPress Playground (WebAssembly, SQLite), so nothing needs a server and nothing touches a live site.
 
@@ -35,7 +37,9 @@ node scripts/pins.mjs stack.json                    # pins behind the newest rel
 node scripts/pins.mjs stack.json --write            # move them, then run check.mjs again
 ```
 
-`check.mjs` takes `--type=store` to check one site type and `--strict` to fail on warnings and deprecations too.
+`check.mjs` takes `--type=store` to check one site type, `--strict` to fail on warnings and deprecations too, and `--no-browser` to skip the nag count and speed score. Those two need Playwright, Lighthouse and Chromium, which the first run downloads into `~/.cache/waas-tools`. Speed is measured on Playground, so compare scores between your own stacks, not with a live site.
+
+For the security check, set `WORDFENCE_API_KEY` to a [Wordfence Intelligence](https://www.wordfence.com/threat-intel/) API key before running `pins.mjs`.
 
 ## stack.json
 

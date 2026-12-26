@@ -2,12 +2,16 @@
 // Boots each site type on WordPress Playground, signs in, opens the home page and every wp-admin screen in the
 // admin menu, and reports PHP fatal errors, warnings and deprecations. Exits 1 when any site type has a fatal error.
 //   node check.mjs [stack.json] [--type=website,store] [--out=waas-check] [--port=9500] [--strict]
-// --strict also fails on warnings. Needs Node 20.18+; downloads @wp-playground/cli with npx on first run.
+// --strict also fails on warnings. --no-browser skips the browser checks (nags on every screen, a Lighthouse score
+// for the home page). Needs Node 20.18+; downloads @wp-playground/cli with npx, and Playwright, Lighthouse and
+// Chromium for the browser checks, on the first run.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { args, blueprintFor, pluginsFor, readStack } from './lib.mjs';
+import { args, blueprintFor, parseEntry, pluginsFor, readStack } from './lib.mjs';
+import { nagPass, speedPass } from './browser.mjs';
+import { loadBrowserTools } from './tools.mjs';
 
 const a = args();
 const stackPath = resolve(a._[0] || 'stack.json');
@@ -16,6 +20,7 @@ const types = a.type ? String(a.type).split(',') : Object.keys(stack.siteTypes);
 const out = resolve(a.out || 'waas-check');
 const basePort = Number(a.port || 9500);
 mkdirSync(out, { recursive: true });
+const tools = a['no-browser'] ? null : await loadBrowserTools();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#0?38;/g, '&');
@@ -112,6 +117,16 @@ async function checkType(type, port) {
             result.pages.push({ path: url.replace(base, '') || '/', status: page.status, ...(page.url !== url ? { landed: page.url.replace(base, '') } : {}), ...(error ? { error: error.replace(/<[^>]+>/g, '').slice(0, 300) } : {}) });
         }
         result.log = readLog(join(logs, 'debug.log'));
+        if (tools) {
+            // The plugins' names as WordPress shows them, to tell whose nag is whose.
+            const list = (await get(`${base}/wp-admin/plugins.php`, cookies)).html;
+            const names = Object.fromEntries([...list.matchAll(/data-slug="([^"]+)"[\s\S]*?<strong>([^<]+)<\/strong>/g)].map((m) => [m[1], m[2].trim()]));
+            const plugins = result.plugins.map((e) => parseEntry(e).slug || e.split('/').pop().replace(/(\.\d[\w.-]*)?\.zip$/, '')).map((slug) => ({
+                slug, name: names[slug], prefixes: [slug, slug.replace(/-/g, '_'), ...(slug.split('-')[0].length > 4 ? [slug.split('-')[0]] : [])],
+            }));
+            result.nags = await nagPass(tools.chromium, base, urls, plugins);
+            result.speed = await speedPass(tools.chromium, tools.lighthouse, `${base}/`, port + 1000).catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
+        }
     } catch (e) {
         result.failed = String(e.message || e);
     } finally {
@@ -124,6 +139,8 @@ async function checkType(type, port) {
     result.summary = result.failed
         ? `FAIL ${type}: ${result.failed.split('\n')[0]}`
         : `${result.ok ? 'ok  ' : 'FAIL'} ${type}: home page + ${result.pages.length - 1} wp-admin screens, ${broken} broken, ${fatal} fatal errors and ${warnings} warnings/deprecations in the PHP log (${result.plugins.length} plugins, set up in ${result.setupSeconds}s)`;
+    if (result.nags) result.summary += `\n     nags: ${result.nags.total} (${Object.entries(result.nags.byPlugin).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'})`;
+    if (result.speed) result.summary += `\n     home page speed: ${result.speed.error ? `not measured (${result.speed.error})` : `${result.speed.score}/100, LCP ${result.speed.lcp}, blocking ${result.speed.tbt}, ${result.speed.weight}, ${result.speed.scripts} scripts, ${result.speed.styles} stylesheets`}`;
     return result;
 }
 
@@ -140,6 +157,15 @@ for (const r of results) {
     md.push(`## ${r.type}: ${r.ok ? 'passed' : 'failed'}`, '', r.summary, '');
     for (const p of r.pages.filter((p) => p.error || p.status >= 400)) md.push(`- \`${p.path}\` ${p.status}${p.error ? `: ${p.error}` : ''}`);
     for (const l of r.log) md.push(`- ${l.level} (x${l.count}): ${l.message}`);
+    if (r.nags?.list.length) {
+        md.push('', `### Nags: ${r.nags.total}`, '', '| Plugin | Kind | Text | Screens |', '|---|---|---|---|');
+        for (const n of r.nags.list) md.push(`| ${n.plugin} | ${n.kind} | ${n.text.replace(/\|/g, '/')} | ${n.screens} |`);
+    }
+    if (r.nags?.jsErrors.length) {
+        md.push('', '### JavaScript errors', '');
+        for (const e of r.nags.jsErrors) md.push(`- \`${e.url}\`: ${e.message}`);
+    }
+    if (r.speed && !r.speed.error) md.push('', '### Home page speed (Lighthouse, mobile, on Playground)', '', `${r.speed.score}/100. Largest paint ${r.speed.lcp}, blocking time ${r.speed.tbt}, page weight ${r.speed.weight}, ${r.speed.scripts} scripts, ${r.speed.styles} stylesheets.`);
     md.push('');
 }
 writeFileSync(join(out, 'report.md'), md.join('\n'));

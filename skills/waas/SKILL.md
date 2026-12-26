@@ -49,14 +49,15 @@ npx @wp-playground/cli@latest server --blueprint=blueprints/store.json --wp=7.2 
 ## 3. Check every site type
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs" stack.json [--type=store] [--strict]
+node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs" stack.json [--type=store] [--strict] [--no-browser]
 ```
 
-For each site type it boots WordPress on Playground with only that type's plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. It writes `waas-check/report.md` and `report.json`.
+For each site type it boots WordPress on Playground with only that type's plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. Then a real browser (Playwright's Chromium) opens every screen again and counts the nags: notices, pop-ups, upgrade buttons and review asks, each matched to the plugin that shows it, plus any JavaScript errors. Lighthouse scores the home page's speed. It writes `waas-check/report.md` and `report.json`. The first run downloads Playwright, Lighthouse and Chromium into `~/.cache/waas-tools`; `--no-browser` skips these two checks.
 
 - A fatal error, a parse error or a page answering 500 fails the site type. `--strict` also fails on warnings and deprecations.
 - Exit code 0 means every site type passed; use it in CI.
 - Report the result per site type, with the plugin and file each error points to. Don't call a stack ready while any site type fails.
+- Nags and speed never fail a site type; they are for choosing between plugins. Compare two candidates for the same job by their nag count and the home page score with each one in the stack. The speed is measured on Playground (WebAssembly, no page cache), so compare scores with each other, never with a live site's.
 
 ## 4. Keep pins current
 
@@ -64,6 +65,8 @@ For each site type it boots WordPress on Playground with only that type's plugin
 node "${CLAUDE_PLUGIN_ROOT}/scripts/pins.mjs" stack.json          # lists pins behind the newest release, exits 1 if any
 node "${CLAUDE_PLUGIN_ROOT}/scripts/pins.mjs" stack.json --write  # moves them, then run check.mjs
 ```
+
+With `WORDFENCE_API_KEY` set (a Wordfence Intelligence API key, from the Wordfence site), it also lists the known security holes in WordPress, the theme and each plugin at its pinned version, with the version that fixes each one, and exits 1 when there are any. Without a key it says the security check was skipped. A hole in a pin is a reason to move that pin now: run `--write`, then the check.
 
 An update only goes to sites after `check.mjs` passes on the new pins. If a site type fails, keep the old pin for that plugin and say which plugin and screen broke.
 
