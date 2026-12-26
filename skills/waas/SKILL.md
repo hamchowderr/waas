@@ -1,0 +1,77 @@
+---
+name: waas
+description: Use when running WordPress as a Service (WaaS) - one plugin stack per kind of site, managed for many sites - to write the stack, turn it into Playground Blueprints, check every site type for PHP errors before an update ships, or move pinned versions to the newest releases.
+compatibility: "Node.js 20.18+ and npx. Runs WordPress on WordPress Playground (WebAssembly, SQLite); nothing touches a live site."
+---
+
+# WaaS: one tested stack per kind of site
+
+In WordPress as a Service, one operator picks the plugins for each kind of site, tests them together and updates every site from the top. This skill keeps that stack in one file, `stack.json`, and proves it on WordPress Playground before anything reaches a site.
+
+The scripts are in this plugin's `scripts/` folder (`${CLAUDE_PLUGIN_ROOT}/scripts` in Claude Code). Run them from the folder that holds `stack.json`.
+
+## 1. Write the stack
+
+Start from `stack.example.json` in this plugin. Ask the person which kinds of sites they run and which plugin does each job; don't pick plugins for them.
+
+```json
+{
+  "name": "My WaaS",
+  "wordpress": "7.2",
+  "php": "8.3",
+  "theme": "twentytwentyfive@1.5",
+  "everySite": ["wordpress-seo@29.1"],
+  "siteTypes": {
+    "website": ["contact-form-7@6.2.6"],
+    "store": ["contact-form-7@6.2.6", "woocommerce@11.4.1"]
+  }
+}
+```
+
+- `everySite`: plugins every site type gets. `siteTypes`: each kind of site and its own plugins.
+- A plugin or theme is a wordpress.org slug with its pinned version (`slug@1.2.3`), a slug alone (the newest release, not recommended: the stack stops being reproducible), or the URL of a zip (premium or private plugins).
+- One plugin per job. If two plugins in a site type do the same job, point it out.
+
+## 2. Make the Blueprints
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/blueprints.mjs" stack.json --out=blueprints
+```
+
+Writes `blueprints/<site type>.json`: the theme, every plugin installed and active, signed in, landing in wp-admin. Use the `blueprint` skill for anything more (sample content, settings, pages): add steps to the Blueprint, keep the plugin list in `stack.json`.
+
+To open one site type to look at:
+
+```bash
+npx @wp-playground/cli@latest server --blueprint=blueprints/store.json --wp=7.2 --php=8.3
+```
+
+## 3. Check every site type
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs" stack.json [--type=store] [--strict]
+```
+
+For each site type it boots WordPress on Playground with only that type's plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. It writes `waas-check/report.md` and `report.json`.
+
+- A fatal error, a parse error or a page answering 500 fails the site type. `--strict` also fails on warnings and deprecations.
+- Exit code 0 means every site type passed; use it in CI.
+- Report the result per site type, with the plugin and file each error points to. Don't call a stack ready while any site type fails.
+
+## 4. Keep pins current
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/pins.mjs" stack.json          # lists pins behind the newest release, exits 1 if any
+node "${CLAUDE_PLUGIN_ROOT}/scripts/pins.mjs" stack.json --write  # moves them, then run check.mjs
+```
+
+An update only goes to sites after `check.mjs` passes on the new pins. If a site type fails, keep the old pin for that plugin and say which plugin and screen broke.
+
+## Other skills in this plugin
+
+This plugin ships WordPress's official agent skills (github.com/WordPress/agent-skills, GPL-2.0-or-later). Use `wp-playground` for running and sharing Playground, `blueprint` for Blueprint JSON, `wp-block-themes` and `wp-patterns` for the theme and starter pages, `wp-plugin-development` and `wp-plugin-directory-guidelines` for your own plugins, `wp-abilities-api` for abilities AI agents can call, `wp-wpcli-and-ops` and `wp-performance` for operations, and `wordpress-router` when unsure which applies.
+
+## Guardrails
+
+- Playground sites are disposable. Never point these scripts at a live site or its database.
+- Premium plugins by URL: never put a licence key or a signed download link in `stack.json` if the file is shared or committed.

@@ -1,0 +1,22 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Scripts parse
+        run: for f in scripts/*.mjs; do node --check "$f"; done
+      - name: Blueprints from the example stack
+        run: node scripts/blueprints.mjs stack.example.json --out="$RUNNER_TEMP/blueprints"
+      - name: Example stack on Playground, every site type
+        run: node scripts/check.mjs stack.example.json --out="$RUNNER_TEMP/waas-check"
+      - name: Report
+        if: always()
+        run: cat "$RUNNER_TEMP/waas-check/report.md" >> "$GITHUB_STEP_SUMMARY" || true

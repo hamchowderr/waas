@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Refreshes skills/ from WordPress/agent-skills (GPL-2.0-or-later). Leaves skills/waas alone.
+# Usage: scripts/sync-wp-skills.sh [path-to-agent-skills-checkout]
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+src="${1:-}"; [ -n "$src" ] && src="$(cd "$src" && pwd)"
+if [ -z "$src" ]; then
+  src="$(mktemp -d)/agent-skills"
+  git clone --quiet --depth 1 https://github.com/WordPress/agent-skills.git "$src"
+fi
+(cd "$src" && node shared/scripts/skillpack-build.mjs --clean --targets=claude >/dev/null)
+built="$src/dist/claude/.claude/skills"
+commit="$(git -C "$src" rev-parse --short=8 HEAD)"
+for dir in "$built"/*/; do
+  name="$(basename "$dir")"
+  rm -rf "${root:?}/skills/$name"
+  cp -R "$dir" "$root/skills/$name"
+done
+sed -i -E "s/agent-skills\` at commit \`[0-9a-f]+\`/agent-skills\` at commit \`$commit\`/" "$root/README.md"
+echo "commit=$commit"

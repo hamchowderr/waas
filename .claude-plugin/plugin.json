@@ -1,0 +1,10 @@
+{
+  "name": "waas",
+  "version": "0.1.0",
+  "description": "Run WordPress as a Service with an AI agent: WordPress's official agent skills, one Playground Blueprint per site type from your own plugin list, a check of the home page and every wp-admin screen for PHP errors, and pins kept on the newest release.",
+  "author": { "name": "Tylan Miller", "url": "https://github.com/hamchowderr" },
+  "homepage": "https://github.com/hamchowderr/waas",
+  "repository": "https://github.com/hamchowderr/waas",
+  "license": "GPL-2.0-or-later",
+  "keywords": ["wordpress", "waas", "playground", "blueprints", "agent-skills", "testing", "plugins"]
+}
