@@ -20,7 +20,7 @@ Everything runs on WordPress Playground (WebAssembly, SQLite), so nothing needs 
 |---|---|
 | Claude Code (terminal, desktop app, VS Code, JetBrains) | `/plugin marketplace add hamchowderr/waas`, then `/plugin install waas@waas` |
 | Claude Code on the web, claude.ai chat, Cowork | Customize, Plugins, Add marketplace: `hamchowderr/waas` |
-| Codex (CLI and the ChatGPT desktop app) | `codex plugin marketplace add hamchowderr/waas`, then `/plugins` |
+| Codex (CLI and the ChatGPT desktop app) | `codex plugin marketplace add hamchowderr/waas`, then install waas from `/plugins` (or Plugins > Add > Add a marketplace in the app). Type `$tour` to start the tour. |
 | ChatGPT | Plugins tab, the + button, where your plan offers plugins from GitHub |
 | Other agents that read Agent Skills | Copy the folders in `skills/` into your agent's skills folder, such as `~/.agents/skills/` |
 

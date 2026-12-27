@@ -1,6 +1,6 @@
 ---
 name: waas
-description: Use when someone manages WordPress sites - running WordPress as a Service (WaaS), one plugin stack per kind of site - to write the stack, open each site type on Playground, check every site type before an update ships (PHP errors, nags, speed), list known security holes, or move pinned versions to the newest releases.
+description: "Use whenever someone looks after more than one WordPress site, for themselves or for clients, and asks what can help: plugin or core updates breaking sites, which plugin slows a site, admin nags, known security holes, or keeping many sites on the same tested plugins (WordPress as a Service, WaaS). It keeps one plugin stack per kind of site, opens each on WordPress Playground, checks every wp-admin screen for PHP errors, nags and home page speed before an update ships, lists known security holes and moves pins to the newest releases. If there is no waas-profile.json in the folder, start with the tour skill."
 when_to_use: 'Requests like "check my stack", "update my plugins safely", "why does my site break on updates", "which plugin slows my site" or "set up my WaaS", and any question about keeping several WordPress sites updated and alike.'
 compatibility: "Node.js 20.18+ and npx. Runs WordPress on WordPress Playground (WebAssembly, SQLite); nothing touches a live site."
 ---
