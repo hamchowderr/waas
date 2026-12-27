@@ -1,13 +1,27 @@
 // Loads Playwright and Lighthouse for the browser checks (nags and speed). Uses copies already installed for Node,
-// otherwise installs them once into ~/.cache/waas-tools and downloads Chromium with Playwright.
+// otherwise installs them once into the tools folder (CACHE) and downloads Chromium with Playwright.
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const CACHE = process.env.WAAS_TOOLS || join(homedir(), '.cache', 'waas-tools');
+// Where the browser tools go: WAAS_TOOLS if set, else ~/.cache/waas-tools, else (when a sandbox such as Codex's
+// only lets the agent write in the folder it works in) .waas-tools in that folder.
+export const CACHE = process.env.WAAS_TOOLS || [join(homedir(), '.cache', 'waas-tools'), join(process.cwd(), '.waas-tools')].find(writable) || join(process.cwd(), '.waas-tools');
+
+function writable(dir) {
+    try {
+        mkdirSync(dir, { recursive: true });
+        const probe = join(dir, '.write-test');
+        writeFileSync(probe, '');
+        rmSync(probe);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function resolveFrom(base, name) {
     try { return createRequire(base).resolve(name); } catch { return null; }
