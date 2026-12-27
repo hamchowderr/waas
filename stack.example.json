@@ -1,0 +1,23 @@
+{
+  "name": "My WaaS",
+  "wordpress": "7.2",
+  "php": "8.3",
+  "theme": "twentytwentyfive@1.5",
+  "everySite": [
+    "wordpress-seo@29.1",
+    "wp-mail-smtp@4.11.0"
+  ],
+  "siteTypes": {
+    "website": [
+      "contact-form-7@6.2.6"
+    ],
+    "store": [
+      "contact-form-7@6.2.6",
+      "woocommerce@11.4.1"
+    ],
+    "events": [
+      "contact-form-7@6.2.6",
+      "the-events-calendar@6.18.7.1"
+    ]
+  }
+}

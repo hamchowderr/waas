@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "waas",
+  "description": "Run WordPress as a Service with an AI agent.",
+  "owner": { "name": "Tylan Miller" },
+  "plugins": [
+    {
+      "name": "waas",
+      "source": "./",
+      "description": "WordPress's official agent skills, one Playground Blueprint per site type from your own plugin list, a check of every wp-admin screen for PHP errors, and pins kept on the newest release.",
+      "repository": "https://github.com/hamchowderr/waas",
+      "license": "GPL-2.0-or-later",
+      "keywords": ["wordpress", "waas", "playground", "blueprints"]
+    }
+  ]
+}
