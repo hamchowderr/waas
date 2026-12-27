@@ -1,3 +1,4 @@
 node_modules/
 waas-check/
 blueprints/
+.waas-tools/

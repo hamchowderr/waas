@@ -5,7 +5,7 @@
 // --strict also fails on warnings. --no-browser skips the browser checks (nags on every screen, a Lighthouse score
 // for the home page). Needs Node 20.18+; downloads @wp-playground/cli with npx, and Playwright, Lighthouse and
 // Chromium for the browser checks, on the first run.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -73,7 +73,11 @@ async function checkType(type, port) {
     writeFileSync(bpFile, JSON.stringify(blueprint));
     const result = { type, plugins: pluginsFor(stack, type), pages: [], log: [] };
     const started = Date.now();
-    const cli = spawn('npx', ['-y', '@wp-playground/cli@latest', 'server', `--port=${port}`, `--blueprint=${bpFile}`, `--mount=${logs}:/waas-logs`, `--wp=${stack.wordpress || 'latest'}`, `--php=${stack.php || '8.3'}`], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    // --mount-dir takes the two paths apart, so a Windows drive letter's colon isn't read as the separator.
+    // On Windows npx is npx.cmd, which Node only starts through a shell.
+    const win = process.platform === 'win32';
+    const cliArgs = ['-y', '@wp-playground/cli@latest', 'server', `--port=${port}`, `--blueprint=${bpFile}`, '--mount-dir', logs, '/waas-logs', `--wp=${stack.wordpress || 'latest'}`, `--php=${stack.php || '8.3'}`];
+    const cli = spawn('npx', win ? cliArgs.map((x) => `"${x}"`) : cliArgs, { stdio: ['ignore', 'pipe', 'pipe'], detached: !win, shell: win, windowsHide: true });
     let output = '';
     cli.stdout.on('data', (d) => { output += d; });
     cli.stderr.on('data', (d) => { output += d; });
@@ -130,7 +134,8 @@ async function checkType(type, port) {
     } catch (e) {
         result.failed = String(e.message || e);
     } finally {
-        try { process.kill(-cli.pid, 'SIGTERM'); } catch { /* already gone */ }
+        if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(cli.pid), '/T', '/F'], { stdio: 'ignore' });
+        else try { process.kill(-cli.pid, 'SIGTERM'); } catch { /* already gone */ }
     }
     const fatal = result.log.filter((l) => /Fatal|Parse/.test(l.level)).length;
     const broken = result.pages.filter((p) => p.error || p.status >= 500).length;

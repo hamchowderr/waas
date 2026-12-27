@@ -5,9 +5,9 @@
 // With WORDFENCE_API_KEY set (a Wordfence Intelligence API key), it also lists the known security holes in each
 // pinned version and in the version it would move to, from Wordfence's vulnerability feed.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { args, parseEntry, readStack } from './lib.mjs';
+import { CACHE } from './tools.mjs';
 
 const a = args();
 const stackPath = resolve(a._[0] || 'stack.json');
@@ -74,7 +74,7 @@ if (a.write && behind) {
 async function vulnerabilities() {
     const key = process.env.WORDFENCE_API_KEY;
     if (!key) return null;
-    const dir = join(process.env.WAAS_TOOLS || join(homedir(), '.cache', 'waas-tools'));
+    const dir = CACHE;
     const file = join(dir, 'wordfence-scanner.json');
     if (!existsSync(file) || Date.now() - statSync(file).mtimeMs > 24 * 3600 * 1000) {
         const res = await fetch('https://www.wordfence.com/api/intelligence/v3/vulnerabilities/scanner', { headers: { Authorization: `Bearer ${key}` } });
