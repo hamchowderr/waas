@@ -165,7 +165,15 @@ for (const r of results) {
         md.push('', '### JavaScript errors', '');
         for (const e of r.nags.jsErrors) md.push(`- \`${e.url}\`: ${e.message}`);
     }
-    if (r.speed && !r.speed.error) md.push('', '### Home page speed (Lighthouse, mobile, on Playground)', '', `${r.speed.score}/100. Largest paint ${r.speed.lcp}, blocking time ${r.speed.tbt}, page weight ${r.speed.weight}, ${r.speed.scripts} scripts, ${r.speed.styles} stylesheets.`);
+    if (r.speed && !r.speed.error) {
+        md.push('', '### Home page speed (Lighthouse, mobile, on Playground)', '', `${r.speed.score}/100. Largest paint ${r.speed.lcp}, blocking time ${r.speed.tbt}, page weight ${r.speed.weight}, ${r.speed.scripts} scripts, ${r.speed.styles} stylesheets.`);
+        md.push('', 'What each part adds to the home page:', '', '| From | Files | Scripts | KB |', '|---|---|---|---|');
+        for (const o of r.speed.byOwner) md.push(`| ${o.owner} | ${o.files} | ${o.scripts} | ${o.kb} |`);
+        if (r.speed.reasons.length) {
+            md.push('', 'What costs the score, biggest first:', '');
+            for (const x of r.speed.reasons) md.push(`- **${x.title}**${x.display ? ` (${x.display})` : ''}${x.savings ? `, could save ${x.savings}` : ''}${x.files.length ? `: ${x.files.map((f) => `\`${f}\``).join(', ')}` : ''}`);
+        }
+    }
     md.push('');
 }
 writeFileSync(join(out, 'report.md'), md.join('\n'));

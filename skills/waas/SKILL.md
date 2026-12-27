@@ -52,7 +52,7 @@ npx @wp-playground/cli@latest server --blueprint=blueprints/store.json --wp=7.2 
 node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs" stack.json [--type=store] [--strict] [--no-browser]
 ```
 
-For each site type it boots WordPress on Playground with only that type's plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. Then a real browser (Playwright's Chromium) opens every screen again and counts the nags: notices, pop-ups, upgrade buttons and review asks, each matched to the plugin that shows it, plus any JavaScript errors. Lighthouse scores the home page's speed. It writes `waas-check/report.md` and `report.json`. The first run downloads Playwright, Lighthouse and Chromium into `~/.cache/waas-tools`; `--no-browser` skips these two checks.
+For each site type it boots WordPress on Playground with only that type's plugins, signs in, opens the home page and every screen in the wp-admin menu, and reads the PHP error log. Then a real browser (Playwright's Chromium) opens every screen again and counts the nags: notices, pop-ups, upgrade buttons and review asks, each matched to the plugin that shows it, plus any JavaScript errors. Lighthouse scores the home page's speed, and the report lists what each plugin adds to that page (files, scripts, KB) and the biggest reasons for the score, with the files behind each. It writes `waas-check/report.md` and `report.json`. The first run downloads Playwright, Lighthouse and Chromium into `~/.cache/waas-tools`; `--no-browser` skips these two checks.
 
 - A fatal error, a parse error or a page answering 500 fails the site type. `--strict` also fails on warnings and deprecations.
 - Exit code 0 means every site type passed; use it in CI.

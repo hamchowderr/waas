@@ -107,8 +107,53 @@ export async function speedPass(chromium, lighthouse, url, port) {
             weight: audit('total-byte-weight')?.displayValue,
             scripts: requests.filter((r) => r.resourceType === 'Script').length,
             styles: requests.filter((r) => r.resourceType === 'Stylesheet').length,
+            byOwner: weightByOwner(requests, url),
+            reasons: reasons(lhr),
         };
     } finally {
         await browser.close();
     }
+}
+
+// What each plugin, the theme and WordPress itself add to the page: files, scripts and bytes.
+function weightByOwner(requests, url) {
+    const site = new URL(url).origin;
+    const owners = {};
+    for (const r of requests) {
+        let who = 'other sites';
+        if (r.url.startsWith(site)) {
+            const m = r.url.match(/\/wp-content\/(plugins|themes)\/([^/?]+)/);
+            who = m ? (m[1] === 'themes' ? `theme ${m[2]}` : m[2]) : (r.resourceType === 'Document' ? 'the page itself' : 'WordPress');
+        }
+        const o = owners[who] || (owners[who] = { files: 0, scripts: 0, bytes: 0 });
+        o.files++;
+        if (r.resourceType === 'Script') o.scripts++;
+        o.bytes += Math.max(0, r.transferSize || 0);
+    }
+    return Object.entries(owners).map(([owner, o]) => ({ owner, ...o, kb: Math.round(o.bytes / 1024) })).sort((x, y) => y.bytes - x.bytes);
+}
+
+// Lighthouse's own findings that cost the score, biggest saving first, with the files each one names.
+function reasons(lhr) {
+    const ids = lhr.categories.performance.auditRefs.map((r) => r.id);
+    const out = [];
+    for (const id of ids) {
+        const a = lhr.audits[id];
+        if (!a || a.score === null || a.score >= 0.9 || a.scoreDisplayMode === 'informative' && !a.metricSavings) continue;
+        if (['first-contentful-paint', 'largest-contentful-paint', 'speed-index', 'total-blocking-time', 'cumulative-layout-shift', 'interactive', 'max-potential-fid'].includes(id)) continue;
+        const savings = Object.entries(a.metricSavings || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${k === 'CLS' ? v.toFixed(2) : `${Math.round(v)} ms`}`);
+        const files = [...new Set(urlsIn(a.details).map((u) => u.replace(/^https?:\/\/[^/]+/, '').split('?')[0]))].slice(0, 4);
+        if (!savings.length && !a.displayValue) continue;
+        out.push({ title: a.title, display: a.displayValue || '', savings: savings.join(', '), files, worth: Math.max(0, ...Object.values(a.metricSavings || {}).map(Number).filter((v) => v > 1)) });
+    }
+    return out.sort((x, y) => y.worth - x.worth).slice(0, 8);
+}
+
+// Every page or file address in a Lighthouse audit's details, whatever shape they take (tables, lists, insight items).
+function urlsIn(node, out = [], depth = 0) {
+    if (!node || depth > 6) return out;
+    if (typeof node === 'string') { if (/^https?:\/\//.test(node)) out.push(node); return out; }
+    if (Array.isArray(node)) { for (const x of node) urlsIn(x, out, depth + 1); return out; }
+    if (typeof node === 'object') for (const [k, v] of Object.entries(node)) if (k !== 'headings') urlsIn(v, out, depth + 1);
+    return out;
 }
