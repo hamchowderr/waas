@@ -16,16 +16,17 @@ Everything runs on WordPress Playground (WebAssembly, SQLite), so nothing needs 
 
 ## Install
 
-In Claude Code:
+| Where | How |
+|---|---|
+| Claude Code (terminal, desktop app, VS Code, JetBrains) | `/plugin marketplace add hamchowderr/waas`, then `/plugin install waas@waas` |
+| Claude Code on the web, claude.ai chat, Cowork | Customize, Plugins, Add marketplace: `hamchowderr/waas` |
+| Codex (CLI and the ChatGPT desktop app) | `codex plugin marketplace add hamchowderr/waas`, then `/plugins` |
+| ChatGPT | Plugins tab, the + button, where your plan offers plugins from GitHub |
+| Other agents that read Agent Skills | Copy the folders in `skills/` into your agent's skills folder, such as `~/.agents/skills/` |
 
-```
-/plugin marketplace add hamchowderr/waas
-/plugin install waas@waas
-```
+Then type `/waas:tour`, or just ask about your WordPress sites. The tour asks who you are, what sites you run and what goes wrong today, saves the answers in `waas-profile.json` so it never asks twice, and shows only what fits you. In Claude Code a start-up hook offers the tour once after install, and later tells the agent how your last check went.
 
-Then ask Claude to "set up my WaaS stack" or "check my stack". The `waas` skill walks through it.
-
-You need Node.js 20.18 or newer.
+Where the agent can run Node.js 20.18 or newer (Claude Code, Codex), it runs every check itself. In chat it writes your Blueprints and gives you a link per site type that opens it on WordPress Playground in your browser; the full check needs Claude Code or Codex.
 
 ## Use it without an agent
 

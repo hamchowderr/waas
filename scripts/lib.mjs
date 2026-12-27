@@ -46,7 +46,7 @@ export function blueprintFor(stack, type, extraSteps = []) {
     steps.push(...extraSteps, { step: 'login' });
     return {
         $schema: 'https://playground.wordpress.net/blueprint-schema.json',
-        meta: { title: `${stack.name || 'WaaS'}: ${type}`, author: stack.author || 'waas-starter' },
+        meta: { title: `${stack.name || 'WaaS'}: ${type}`, author: stack.author || 'waas' },
         landingPage: '/wp-admin/',
         preferredVersions: { wp: stack.wordpress || 'latest', php: stack.php || '8.3' },
         steps,
@@ -61,4 +61,9 @@ export function args(argv = process.argv.slice(2)) {
         else out._.push(a);
     }
     return out;
+}
+
+// A link that opens the Blueprint on WordPress Playground in the browser: nothing to install, nothing on a server.
+export function playgroundLink(blueprint) {
+    return `https://playground.wordpress.net/#${encodeURIComponent(JSON.stringify(blueprint))}`;
 }

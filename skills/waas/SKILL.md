@@ -1,6 +1,7 @@
 ---
 name: waas
-description: Use when running WordPress as a Service (WaaS) - one plugin stack per kind of site, managed for many sites - to write the stack, turn it into Playground Blueprints, check every site type for PHP errors before an update ships, or move pinned versions to the newest releases.
+description: Use when someone manages WordPress sites - running WordPress as a Service (WaaS), one plugin stack per kind of site - to write the stack, open each site type on Playground, check every site type before an update ships (PHP errors, nags, speed), list known security holes, or move pinned versions to the newest releases.
+when_to_use: 'Requests like "check my stack", "update my plugins safely", "why does my site break on updates", "which plugin slows my site" or "set up my WaaS", and any question about keeping several WordPress sites updated and alike.'
 compatibility: "Node.js 20.18+ and npx. Runs WordPress on WordPress Playground (WebAssembly, SQLite); nothing touches a live site."
 ---
 
@@ -9,6 +10,10 @@ compatibility: "Node.js 20.18+ and npx. Runs WordPress on WordPress Playground (
 In WordPress as a Service, one operator picks the plugins for each kind of site, tests them together and updates every site from the top. This skill keeps that stack in one file, `stack.json`, and proves it on WordPress Playground before anything reaches a site.
 
 The scripts are in this plugin's `scripts/` folder (`${CLAUDE_PLUGIN_ROOT}/scripts` in Claude Code). Run them from the folder that holds `stack.json`.
+
+## 0. Start here
+
+If the working folder has no `waas-profile.json`, follow the `tour` skill first: it asks who the person is and what they run, saves the profile and shows them only what fits. With a profile, read it and tailor everything below to it (an agency with 30 sites hears about site types and CI; one site owner hears "check before you press Update").
 
 ## 1. Write the stack
 
@@ -38,7 +43,7 @@ Start from `stack.example.json` in this plugin. Ask the person which kinds of si
 node "${CLAUDE_PLUGIN_ROOT}/scripts/blueprints.mjs" stack.json --out=blueprints
 ```
 
-Writes `blueprints/<site type>.json`: the theme, every plugin installed and active, signed in, landing in wp-admin. Use the `blueprint` skill for anything more (sample content, settings, pages): add steps to the Blueprint, keep the plugin list in `stack.json`.
+Writes `blueprints/<site type>.json` (the theme, every plugin installed and active, signed in, landing in wp-admin) and `blueprints/links.md`, one link per site type that opens it on Playground in the browser with nothing to install. Give the person those links. Use the `blueprint` skill for anything more (sample content, settings, pages): add steps to the Blueprint, keep the plugin list in `stack.json`.
 
 To open one site type to look at:
 
