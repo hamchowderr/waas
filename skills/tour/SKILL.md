@@ -1,6 +1,6 @@
 ---
 name: tour
-description: "Show someone what the waas plugin can do for their WordPress sites and set it up for them. Use when they call the tour ($tour in Codex, /waas:tour in Claude Code), have just installed waas, ask what it can do, or ask any question about running or updating WordPress sites (for example \"updates keep breaking my client sites, what can you do?\") in a folder with no waas-profile.json."
+description: "Start here for any question about looking after or updating WordPress sites. Shows someone what the waas plugin can do for their WordPress sites and sets it up for them. Use when they call the tour ($tour in Codex, /waas:tour in Claude Code), have just installed waas, ask what it can do, or ask any question about running or updating WordPress sites (for example \"updates keep breaking my client sites, what can you do?\") in a folder with no waas-profile.json."
 when_to_use: 'First run, "what can this do", "help me manage my WordPress sites", "set up my WaaS", or any WordPress site-management question in a folder without waas-profile.json.'
 argument-hint: "[nothing, or what you want to do]"
 ---

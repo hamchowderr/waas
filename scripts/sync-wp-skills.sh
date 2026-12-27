@@ -16,5 +16,8 @@ for dir in "$built"/*/; do
   rm -rf "${root:?}/skills/$name"
   cp -R "$dir" "$root/skills/$name"
 done
+# Point the router to the tour (Codex picks skills by their description alone).
+note=' For someone looking after WordPress sites (updates, nags, speed, security) in a folder with no waas-profile.json, use the tour skill first.'
+sed -i -E "/^description: /{/waas-profile/!s/\"\$/${note}\"/}" "$root/skills/wordpress-router/SKILL.md"
 sed -i -E "s/agent-skills\` at commit \`[0-9a-f]+\`/agent-skills\` at commit \`$commit\`/" "$root/README.md"
 echo "commit=$commit"
